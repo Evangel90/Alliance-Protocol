@@ -11,7 +11,7 @@
 ///
 /// Configuration for this extension is stored in the shared `AllianceProtocolConfig` object.
 #[allow(unused_use)]
-module alliance_protocol::alliance_protocol;
+module alliance_protocol::alliance_gates;
 
 use alliance_protocol::config::{Self, AdminCap, AllianceProtocolAuth, AllianceProtocolConfig};
 use sui::clock::Clock;

@@ -1,8 +1,44 @@
 import { useConnection } from "@evefrontier/dapp-kit";
+import { useState } from "react";
+import { useCreateAlliance } from "../hooks/useCreateAlliance";
+import { useAllAlliances } from "../hooks/useAllAlliances";
+import { useJoinAlliance } from "../hooks/useJoinAlliance";
+import { useCharacter } from "../hooks/useCharacter";
 
 export default function ConnectedPage() {
   const { walletAddress, handleDisconnect, disconnect } = useConnection() as any;
   const displayAddress = walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : '';
+
+  const [allianceName, setAllianceName] = useState("");
+  const [inviteOnly, setInviteOnly] = useState(false);
+
+  const { createAlliance, isPending: isCreating, error: createError } = useCreateAlliance();
+  const { data: alliances, isLoading: isLoadingAlliances, refetch: refetchAlliances } = useAllAlliances();
+  const { joinAlliance, isPending: isJoining } = useJoinAlliance();
+  const { characterObjectId } = useCharacter(walletAddress);
+
+  const handleCreate = async () => {
+    if (!allianceName) return;
+    const result = await createAlliance({ name: allianceName, inviteOnly });
+    if (result) {
+      alert(`ALLIANCE_SHELL_CREATED: ${(result as any).digest || (result as any).Transaction?.digest}`);
+      setAllianceName("");
+      refetchAlliances();
+    } else {
+      console.error("Alliance creation failed");
+    }
+  };
+
+  const handleJoin = async (allianceId: string) => {
+    if (!characterObjectId) {
+      alert("No character found for this wallet. Please register in EVE Frontier.");
+      return;
+    }
+    const result = await joinAlliance({ allianceId, characterObjectId });
+    if (result) {
+      refetchAlliances();
+    }
+  };
 
   return (
     <div className="bg-[#050505] text-[#e5e2e1] font-body selection:bg-red-500/30 selection:text-red-500 min-h-screen">
@@ -36,7 +72,7 @@ export default function ConnectedPage() {
               logout
             </span>
             <span className="material-symbols-outlined text-red-600 cursor-pointer hover:bg-red-950/30 p-2">sensors</span>
-            <span className="material-symbols-outlined text-red-600 cursor-pointer hover:bg-red-950/30 p-2">terminal</span>
+            <span className="material-symbols-outlined text-red-600 cursor-pointer hover:bg-red-950/30 p-2" onClick={() => refetchAlliances()}>refresh</span>
           </div>
         </div>
       </header>
@@ -121,6 +157,8 @@ export default function ConnectedPage() {
                       className="w-full bg-[#131313] border-none text-red-500 font-mono p-4 focus:outline-none placeholder:text-red-900/50 uppercase" 
                       placeholder="ENTER_NAME_" 
                       type="text"
+                      value={allianceName}
+                      onChange={(e) => setAllianceName(e.target.value)}
                     />
                     <div className="absolute bottom-0 left-0 w-full h-0.5 bg-red-900/20 group-focus-within:bg-red-600 transition-colors"></div>
                   </div>
@@ -134,13 +172,29 @@ export default function ConnectedPage() {
                       <p className="text-xs text-white font-mono">INVITE_ONLY_RESTRICTION</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
-                      <input className="sr-only peer" type="checkbox" />
+                      <input 
+                        className="sr-only peer" 
+                        type="checkbox" 
+                        checked={inviteOnly}
+                        onChange={(e) => setInviteOnly(e.target.checked)}
+                      />
                       <div className="w-14 h-7 bg-[#201F1F] peer-focus:outline-none ring-1 ring-red-900/30 peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-zinc-700 after:border-zinc-300 after:h-5 after:w-6 after:transition-all peer-checked:bg-red-600 peer-checked:after:bg-white"></div>
                     </label>
                   </div>
-                  <button className="bg-red-600 text-black px-10 py-4 font-headline font-black text-sm tracking-[0.2em] hover:bg-red-500 transition-colors active:opacity-50 shadow-[0_0_20px_rgba(220,38,38,0.2)]">
-                    [ CREATE_ALLIANCE ]
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    <button 
+                      onClick={handleCreate}
+                      disabled={isCreating || !allianceName}
+                      className="bg-red-600 text-black px-10 py-4 font-headline font-black text-sm tracking-[0.2em] hover:bg-red-500 transition-colors active:opacity-50 shadow-[0_0_20px_rgba(220,38,38,0.2)] disabled:opacity-50"
+                    >
+                      {isCreating ? "[ INITIALIZING... ]" : "[ CREATE_ALLIANCE ]"}
+                    </button>
+                    {createError && (
+                      <p className="text-[10px] font-mono text-red-500 uppercase">
+                        ERR_LOG: {createError}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -151,7 +205,7 @@ export default function ConnectedPage() {
               <div className="space-y-4">
                 <div className="flex justify-between border-b border-red-900/10 pb-2">
                   <span className="text-[10px] text-zinc-500 font-mono">ACTIVE_NODES:</span>
-                  <span className="text-[10px] text-red-500 font-mono">1,402</span>
+                  <span className="text-[10px] text-red-500 font-mono">{alliances?.length || 0}</span>
                 </div>
                 <div className="flex justify-between border-b border-red-900/10 pb-2">
                   <span className="text-[10px] text-zinc-500 font-mono">UPTIME:</span>
@@ -192,63 +246,52 @@ export default function ConnectedPage() {
                     <th className="p-4 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">ALLIANCE_NAME</th>
                     <th className="p-4 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">MEMBERS</th>
                     <th className="p-4 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">ACCESS_STATUS</th>
-                    <th className="p-4 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">LAST_SIGNAL</th>
+                    <th className="p-4 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">ALLIANCE_ID</th>
                     <th className="p-4 text-right"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-red-900/10">
-                  <tr className="hover:bg-red-950/10 transition-colors group">
-                    <td className="p-4 font-mono text-red-500 text-sm">CYBER_DRUIDS_V4</td>
-                    <td className="p-4 font-mono text-zinc-300 text-sm">4,812</td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-2 px-2 py-0.5 bg-green-950/20 text-[#39FF14] text-[10px] font-mono ring-1 ring-[#39FF14]/30">
-                        <span className="w-1.5 h-1.5 bg-[#39FF14] animate-pulse"></span> PUBLIC
-                      </span>
-                    </td>
-                    <td className="p-4 font-mono text-zinc-500 text-xs">2ms_AGO</td>
-                    <td className="p-4 text-right">
-                      <button className="text-xs font-mono text-red-500 hover:text-red-400 uppercase tracking-tighter">JOIN_NODE_&gt;</button>
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-red-950/10 transition-colors group">
-                    <td className="p-4 font-mono text-red-500 text-sm">VOID_WALKERS_EXT</td>
-                    <td className="p-4 font-mono text-zinc-300 text-sm">1,094</td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-2 px-2 py-0.5 bg-red-950/20 text-red-500 text-[10px] font-mono ring-1 ring-red-500/30">
-                        <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span> INVITE_ONLY
-                      </span>
-                    </td>
-                    <td className="p-4 font-mono text-zinc-500 text-xs">14s_AGO</td>
-                    <td className="p-4 text-right">
-                      <button className="text-xs font-mono text-zinc-500 hover:text-red-400 uppercase tracking-tighter cursor-not-allowed">REQUEST_ACCESS</button>
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-red-950/10 transition-colors group">
-                    <td className="p-4 font-mono text-red-500 text-sm">NEO_TEMPLARS</td>
-                    <td className="p-4 font-mono text-zinc-300 text-sm">12,400</td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-2 px-2 py-0.5 bg-green-950/20 text-[#39FF14] text-[10px] font-mono ring-1 ring-[#39FF14]/30">
-                        <span className="w-1.5 h-1.5 bg-[#39FF14]"></span> PUBLIC
-                      </span>
-                    </td>
-                    <td className="p-4 font-mono text-zinc-500 text-xs">1m_AGO</td>
-                    <td className="p-4 text-right">
-                      <button className="text-xs font-mono text-red-500 hover:text-red-400 uppercase tracking-tighter">JOIN_NODE_&gt;</button>
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-red-950/10 transition-colors group">
-                    <td className="p-4 font-mono text-red-500 text-sm">TITAN_FORGE_DAO</td>
-                    <td className="p-4 font-mono text-zinc-300 text-sm">822</td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-2 px-2 py-0.5 bg-red-950/20 text-red-500 text-[10px] font-mono ring-1 ring-red-500/30">
-                        <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span> INVITE_ONLY
-                      </span>
-                    </td>
-                    <td className="p-4 font-mono text-zinc-500 text-xs">5s_AGO</td>
-                    <td className="p-4 text-right">
-                      <button className="text-xs font-mono text-zinc-500 hover:text-red-400 uppercase tracking-tighter cursor-not-allowed">REQUEST_ACCESS</button>
-                    </td>
-                  </tr>
+                  {isLoadingAlliances ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center font-mono text-red-500 animate-pulse uppercase text-xs">
+                        Scanning sector for active nodes...
+                      </td>
+                    </tr>
+                  ) : alliances && alliances.length > 0 ? (
+                    alliances.map((alliance) => (
+                      <tr key={alliance.id} className="hover:bg-red-950/10 transition-colors group">
+                        <td className="p-4 font-mono text-red-500 text-sm">{alliance.name}</td>
+                        <td className="p-4 font-mono text-zinc-300 text-sm">{alliance.memberCount}</td>
+                        <td className="p-4">
+                          {alliance.inviteOnly ? (
+                            <span className="inline-flex items-center gap-2 px-2 py-0.5 bg-red-950/20 text-red-500 text-[10px] font-mono ring-1 ring-red-500/30">
+                              <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span> INVITE_ONLY
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-2 px-2 py-0.5 bg-green-950/20 text-[#39FF14] text-[10px] font-mono ring-1 ring-[#39FF14]/30">
+                              <span className="w-1.5 h-1.5 bg-[#39FF14] animate-pulse"></span> PUBLIC
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-4 font-mono text-zinc-500 text-[10px]">{alliance.id.slice(0, 10)}...{alliance.id.slice(-6)}</td>
+                        <td className="p-4 text-right">
+                          <button 
+                            onClick={() => !alliance.inviteOnly && handleJoin(alliance.id)}
+                            disabled={isJoining || alliance.inviteOnly}
+                            className={`text-xs font-mono uppercase tracking-tighter ${alliance.inviteOnly ? "text-zinc-500 cursor-not-allowed" : "text-red-500 hover:text-red-400"}`}
+                          >
+                            {isJoining ? "SYNCING..." : (alliance.inviteOnly ? "REQUEST_ACCESS" : "JOIN_NODE_>")}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center font-mono text-zinc-500 uppercase text-xs">
+                        No active alliances detected in this sector.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

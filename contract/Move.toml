@@ -1,12 +1,35 @@
+# [package]
+# name = "alliance_protocol"
+# edition = "2024"
+
+# [dependencies]
+# # Sui = { git = "https://github.com/MystenLabs/sui.git", subdir = "crates/sui-framework/packages/sui-framework", rev = "framework/testnet" }
+# world = { git = "https://github.com/evefrontier/world-contracts.git", subdir = "contracts/world", rev = "main" }
+# # seal = { git = "https://github.com/MystenLabs/seal.git", subdir = "move", rev = "main" }
+
+# [addresses]
+# alliance_protocol = "0x0"
+# world = "0xd12a70c74c1e759445d6f209b01d43d860e97fcf2ef72ccbbd00afd828043f75"
+
+
 [package]
 name = "alliance_protocol"
-edition = "2024"
+edition = "2024"         # edition = "legacy" to use legacy (pre-2024) Move
+# license = ""           # e.g., "MIT", "GPL", "Apache 2.0"
+# authors = ["..."]      # e.g., ["Joe Smith (joesmith@noemail.com)", "John Snow (johnsnow@noemail.com)"]
 
 [dependencies]
-Sui = { git = "https://github.com/MystenLabs/sui.git", subdir = "crates/sui-framework/packages/sui-framework", rev = "framework/testnet" }
+# Sui = { git = "https://github.com/MystenLabs/sui.git", subdir = "crates/sui-framework/packages/sui-framework", rev = "testnet" }
 world = { git = "https://github.com/evefrontier/world-contracts.git", subdir = "contracts/world", rev = "main" }
-seal = { git = "https://github.com/MystenLabs/seal.git", subdir = "move", rev = "main" }
 
-[addresses]
-alliance_protocol = "0x333bf921e6bcf6e52cbd3da8c9a0527ecbf0a62f5be831aeff1fb37be94108d6"
-world = "0xd12a70c74c1e759445d6f209b01d43d860e97fcf2ef72ccbbd00afd828043f75"
+# [addresses]
+# alliance_protocol = "0x0"
+# world = "0xd12a70c74c1e759445d6f209b01d43d860e97fcf2ef72ccbbd00afd828043f75"
+
+
+# Read more about the package management system options:
+# https://docs.sui.io/guides/developer/sui-101/move-package-management
+[environments]
+# testnet_internal = "4c78adac"
+testnet_utopia = "4c78adac"
+# testnet_stillness = "4c78adac"

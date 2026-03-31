@@ -1,7 +1,7 @@
 module alliance_protocol::alliance_intel;
 
 use alliance_protocol::alliance::{Self, Alliance};
-use std::vector;
+// use std::vector;
 
 /// Error codes
 const ENoAccess: u64 = 0;
@@ -32,7 +32,7 @@ public fun is_prefix(prefix: &vector<u8>, data: &vector<u8>): bool {
 /// @param ctx The transaction context.
 entry fun seal_approve_intel(id: vector<u8>, alliance: &Alliance, ctx: &TxContext) {
     let caller = ctx.sender();
-    
+
     // 1. Authorization: Only alliance members can access protected intel.
     assert!(alliance::is_member(alliance, caller), ENoAccess);
 

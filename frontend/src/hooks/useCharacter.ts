@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { SuiGrpcClient } from '@mysten/sui/grpc';
-import { RPC_URL, WORLD_PACKAGE_ID } from '../lib/constants';
-
-const grpcClient = new SuiGrpcClient({ network: 'testnet', baseUrl: RPC_URL });
+import { useSuiClient } from '@mysten/dapp-kit';
+import { WORLD_PACKAGE_ID } from '../lib/constants';
 
 export function useCharacter(walletAddress: string | undefined) {
+    const client = useSuiClient();
+
     const query = useQuery({
         queryKey: ['character', walletAddress],
         queryFn: async () => {
-            // Core API method getOwnedObjects available on 2026 SuiGrpcClient
-            const response = await grpcClient.getOwnedObjects({
-                owner: walletAddress!,
+            if (!walletAddress) return null;
+
+            // Core API method getOwnedObjects available on SuiClient
+            const response = await client.getOwnedObjects({
+                owner: walletAddress,
                 filter: {
                     StructType: `${WORLD_PACKAGE_ID}::character::PlayerProfile`,
                 },
@@ -20,7 +22,7 @@ export function useCharacter(walletAddress: string | undefined) {
             const objects = response.data ?? [];
             if (objects.length === 0) return null;
 
-            const profile = objects[0];
+            const profile = objects[0] as any;
             const characterId = profile?.data?.content?.fields?.character_id;
 
             return characterId;

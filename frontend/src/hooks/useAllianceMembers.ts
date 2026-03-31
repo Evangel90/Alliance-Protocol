@@ -17,7 +17,7 @@ export function useAllianceMembers(membersTableId: string | undefined) {
             if (!membersTableId) return [];
 
             // 1. List dynamic fields of the members table
-            const response = await client.listDynamicFields({
+            const response = await client.getDynamicFields({
                 parentId: membersTableId,
             });
 
@@ -26,7 +26,7 @@ export function useAllianceMembers(membersTableId: string | undefined) {
             // 2. Fetch each member's data
             for (const field of response.data) {
                 const obj = await client.getObject({
-                    objectId: field.objectId,
+                    id: field.objectId,
                     options: { showContent: true },
                 });
 

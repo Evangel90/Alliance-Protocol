@@ -1,6 +1,7 @@
 export const PACKAGE_ID = '0x333bf921e6bcf6e52cbd3da8c9a0527ecbf0a62f5be831aeff1fb37be94108d6';
 export const MOD_ALLIANCE = 'alliance';
 export const MOD_ALLIANCE_GATES = 'alliance_gates';
+export const MOD_ALLIANCE_INTEL = 'alliance_intel';
 export const MOD_CONFIG = 'config';
 
 export const ALLIANCE_PROTOCOL_CONFIG = '0x23bcf981903e529cc9b5de40a594726688c7a3f0018e0b7127ae53a6d73cface';

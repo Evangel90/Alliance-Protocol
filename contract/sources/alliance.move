@@ -320,6 +320,10 @@ public fun entry_requirements(alliance: &Alliance): &EntryRequirements {
     &alliance.entry_requirements
 }
 
+public fun alliance_uid(alliance: &Alliance): &UID {
+    &alliance.id
+}
+
 public fun alliance_id(cap: &AllianceOwnerCap): ID {
     cap.alliance_id
 }
